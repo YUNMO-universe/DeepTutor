@@ -3,8 +3,13 @@
     <string name="app_name">DeepTutor</string>
     <string name="brand">DeepTutor</string>
     <string name="brand_tagline">Agent 原生的个性化学习工作台</string>
-    <string name="setup_title">连接你的 DeepTutor</string>
-    <string name="setup_hint">请输入正在运行的 DeepTutor 服务器地址</string>
+    <string name="setup_title">连接你的 DeepTutor 服务器</string>
+    <string name="setup_hint">请输入正在运行的 DeepTutor 服务器地址（可选）</string>
+    <string name="standalone_entry">本机独立对话</string>
+    <string name="standalone_entry_hint">无需电脑和服务器：填上自己的模型 API Key，直接在手机上对话</string>
+    <string name="setup_or">或连接 DeepTutor 服务器，使用知识库、深度研究等完整能力</string>
+    <string name="standalone_loading">正在加载…</string>
+    <string name="menu_standalone">本机独立对话</string>
     <string name="server_hint">http://192.168.1.100:3782</string>
     <string name="connect">连接服务器</string>
     <string name="connecting">正在连接服务器…</string>
@@ -35,6 +40,6 @@
     <string name="menu_server">切换服务器</string>
     <string name="menu_browser">在浏览器中打开</string>
     <string name="menu_about">关于 DeepTutor</string>
-    <string name="about_message">DeepTutor Android 客户端\n版本 %1$s\n\n本应用是 HKUDS/DeepTutor 的移动端外壳（WebView 客户端），不包含模型与数据；需要连接已部署的 DeepTutor 服务（电脑、NAS 或服务器）。\n\nDeepTutor 以 Apache-2.0 协议开源：github.com/HKUDS/DeepTutor</string>
+    <string name="about_message">DeepTutor Android 客户端\n版本 %1$s\n\n本应用提供两种使用方式：\n• 本机独立对话（推荐）：填写自己的模型 API（兼容 OpenAI 协议），直接在手机上对话，会话与设置仅保存在本机，无需任何服务器；\n• 连接 DeepTutor 服务器：作为 WebView 客户端连接已部署的 DeepTutor 服务（电脑、NAS 或服务器），使用知识库、深度研究等完整工作台。\n\nDeepTutor 以 Apache-2.0 协议开源：github.com/HKUDS/DeepTutor</string>
     <string name="permission_denied">未授予麦克风/相机权限，语音与拍照输入不可用</string>
 </resources>

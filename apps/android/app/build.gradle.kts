@@ -11,8 +11,8 @@ android {
         applicationId = "com.yunmo.deeptutor"
         minSdk = 24
         targetSdk = 34
-        versionCode = 10707
-        versionName = "1.7.7"
+        versionCode = 10800
+        versionName = "1.8.0"
     }
 
     buildTypes {

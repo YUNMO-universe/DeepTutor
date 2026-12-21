@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
 
     private static final String PREFS = "deeptutor_prefs";
     private static final String KEY_URL = "server_url";
+    private static final String KEY_MODE = "last_mode";
     private static final int REQ_FILE = 1001;
     private static final int REQ_PERM = 1002;
 
@@ -96,8 +97,13 @@ public class MainActivity extends Activity {
         bindViews();
         configureWebView();
 
+        final String mode = prefs.getString(KEY_MODE, "");
         final String saved = prefs.getString(KEY_URL, null);
-        if (TextUtils.isEmpty(saved)) {
+        if ("standalone".equals(mode)) {
+            // 上次使用独立模式：直接进入；本页停在选择界面，从独立模式返回时可切换到服务器模式
+            showSetup();
+            openStandalone();
+        } else if (TextUtils.isEmpty(saved)) {
             showSetup();
         } else {
             serverUrl = saved;
@@ -118,6 +124,7 @@ public class MainActivity extends Activity {
 
         footer.setText(getString(R.string.footer, versionName));
         btnConnect.setOnClickListener(v -> startConnect());
+        findViewById(R.id.btnStandalone).setOnClickListener(v -> openStandalone());
         findViewById(R.id.btnRetry).setOnClickListener(v -> reloadServer());
         findViewById(R.id.btnChangeServer).setOnClickListener(v -> showSetup());
         findViewById(R.id.btnMore).setOnClickListener(this::showMenu);
@@ -482,7 +489,7 @@ public class MainActivity extends Activity {
                 btnConnect.setText(R.string.connect);
                 if (failure == null) {
                     serverUrl = normalized;
-                    prefs.edit().putString(KEY_URL, normalized).apply();
+                    prefs.edit().putString(KEY_URL, normalized).putString(KEY_MODE, "server").apply();
                     setupPanel.setVisibility(View.GONE);
                     openUrl(normalized);
                 } else {
@@ -582,6 +589,16 @@ public class MainActivity extends Activity {
         webView.loadUrl(url);
     }
 
+    /** 打开独立模式（本机直接连接模型 API，无需服务器）。 */
+    private void openStandalone() {
+        prefs.edit().putString(KEY_MODE, "standalone").apply();
+        try {
+            startActivity(new Intent(this, StandaloneActivity.class));
+        } catch (Exception e) {
+            Toast.makeText(this, "无法打开独立模式：" + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void reloadServer() {
         if (TextUtils.isEmpty(serverUrl)) {
             showSetup();
@@ -600,13 +617,17 @@ public class MainActivity extends Activity {
     private void showMenu(android.view.View anchor) {
         PopupMenu popup = new PopupMenu(this, anchor);
         popup.getMenu().add(0, 1, 0, R.string.menu_refresh);
-        popup.getMenu().add(0, 2, 1, R.string.menu_server);
-        popup.getMenu().add(0, 3, 2, R.string.menu_browser);
-        popup.getMenu().add(0, 4, 3, R.string.menu_about);
+        popup.getMenu().add(0, 5, 1, R.string.menu_standalone);
+        popup.getMenu().add(0, 2, 2, R.string.menu_server);
+        popup.getMenu().add(0, 3, 3, R.string.menu_browser);
+        popup.getMenu().add(0, 4, 4, R.string.menu_about);
         popup.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1:
                     reloadServer();
+                    return true;
+                case 5:
+                    openStandalone();
                     return true;
                 case 2:
                     showSetup();
