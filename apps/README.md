@@ -8,10 +8,14 @@ same `web/` interface.
 | Folder     | Client                  | Platforms          | Status                     |
 | ---------- | ----------------------- | ------------------ | -------------------------- |
 | `desktop/` | Open DeepTutor (Electron) | MacOS (Apple Silicon, Intel), Windows (x64) | Preview, built on every release |
+| `android/` | DeepTutor for Android (WebView) | Android 7.0+ (API 24) | Community client, connects to a running core |
 
 Desktop platforms share `desktop/`; each build target has its own folder in
 `desktop/platforms/`, so a Linux build belongs there rather than in a new app. Mobile clients cannot run the Python core locally,
-so they will live in their own folders as remote clients.
+so they live in their own folders as remote clients. The Android client is a
+WebView shell: it asks for the address of a running DeepTutor server (default
+port 3782) and loads the same `web/` workspace, so models, knowledge bases and
+sessions stay on the server and are shared with the desktop and browser.
 
 Every app is versioned with the core it ships and names itself in full, e.g.
 `Open DeepTutor for MacOS with Apple Silicon v<version>` or

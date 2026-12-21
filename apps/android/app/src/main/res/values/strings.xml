@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DeepTutor</string>
+    <string name="brand">DeepTutor</string>
+    <string name="brand_tagline">Agent 原生的个性化学习工作台</string>
+    <string name="setup_title">连接你的 DeepTutor</string>
+    <string name="setup_hint">请输入正在运行的 DeepTutor 服务器地址</string>
+    <string name="server_hint">http://192.168.1.100:3782</string>
+    <string name="connect">连接服务器</string>
+    <string name="connecting">正在连接服务器…</string>
+    <string name="retry">重试</string>
+    <string name="change_server">切换服务器</string>
+    <string name="reload">刷新页面</string>
+    <string name="open_in_browser">在浏览器中打开</string>
+    <string name="about">关于 DeepTutor</string>
+    <string name="more">更多</string>
+    <string name="tips">使用提示：\n1. 在电脑上运行 deeptutor start（默认端口 3782）或 Docker 镜像\n2. 手机与电脑连接同一个 Wi-Fi / 局域网\n3. 远程访问时填写反向代理或内网穿透的 https:// 地址\n4. 首次在电脑端设置好模型与知识库，手机端直接使用同一套数据</string>
+    <string name="footer">DeepTutor Android 客户端 · v%1$s</string>
+    <string name="error_title">页面加载失败</string>
+    <string name="error_unknown_server">无法访问该地址</string>
+    <string name="url_invalid">地址格式不正确，请输入 http:// 或 https:// 开头的地址</string>
+    <string name="url_empty">请先输入服务器地址</string>
+    <string name="connect_failed_timeout">连接超时：请确认服务器已启动，且手机与服务器网络互通</string>
+    <string name="connect_failed_refused">无法连接：请确认电脑已运行 deeptutor start，端口（默认 3782）已放行</string>
+    <string name="connect_failed_http">服务器已响应，但状态异常（HTTP %1$d）</string>
+    <string name="connect_failed_generic">连接失败：%1$s</string>
+    <string name="download_started">已开始下载：%1$s</string>
+    <string name="download_blob">该文件由页面动态生成，暂不支持直接下载，请在电脑端保存</string>
+    <string name="download_failed">无法创建下载任务</string>
+    <string name="ssl_title">安全证书无效</string>
+    <string name="ssl_message">%1$s 的 HTTPS 证书未被系统信任（常见于自签名证书）。仅在确认这是你自己的服务器时才继续。</string>
+    <string name="ssl_continue">继续访问</string>
+    <string name="ssl_cancel">取消</string>
+    <string name="menu_refresh">刷新页面</string>
+    <string name="menu_server">切换服务器</string>
+    <string name="menu_browser">在浏览器中打开</string>
+    <string name="menu_about">关于 DeepTutor</string>
+    <string name="about_message">DeepTutor Android 客户端\n版本 %1$s\n\n本应用是 HKUDS/DeepTutor 的移动端外壳（WebView 客户端），不包含模型与数据；需要连接已部署的 DeepTutor 服务（电脑、NAS 或服务器）。\n\nDeepTutor 以 Apache-2.0 协议开源：github.com/HKUDS/DeepTutor</string>
+    <string name="permission_denied">未授予麦克风/相机权限，语音与拍照输入不可用</string>
+</resources>

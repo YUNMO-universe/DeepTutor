@@ -1,0 +1,55 @@
+name: Android Client
+
+# Builds the Android web-view client in apps/android on a hosted Linux runner.
+# The runner already ships the Android SDK; only Platform 34 and Build-Tools
+# 34.0.0 are installed explicitly. The resulting APK is uploaded as the
+# `deeptutor-android` artifact (kept 14 days).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, dev]
+    paths:
+      - "apps/android/**"
+      - ".github/workflows/android-build.yml"
+  pull_request:
+    paths:
+      - "apps/android/**"
+      - ".github/workflows/android-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build DeepTutor Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Build release APK
+        working-directory: apps/android
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: deeptutor-android
+          path: apps/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
