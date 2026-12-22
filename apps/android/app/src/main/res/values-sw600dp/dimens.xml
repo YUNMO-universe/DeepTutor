@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 平板（≥600dp）：远程表单居中限宽，顶栏略高。 -->
+    <dimen name="setup_padding_h">88dp</dimen>
+    <dimen name="topbar_height">56dp</dimen>
+</resources>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="snow">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff">
+  <title>DeepTutor</title>
+  <link rel="stylesheet" href="vendor/katex.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- 顶栏：复刻电脑端 Chat 头部（面包屑 + 操作按钮） -->
+    <header id="topbar"></header>
+
+    <main id="main">
+      <!-- 对话页（复刻电脑端 Chat 工作区） -->
+      <section id="view-chat" class="view active">
+        <div id="chatScroll" class="chat-scroll">
+          <div id="chatEmpty" class="chat-empty">
+            <img class="empty-logo" id="emptyLogo" src="logo-black.png" alt="DeepTutor">
+            <h1 class="empty-title">今天我能帮您什么？</h1>
+            <button type="button" id="emptySetup" class="setup-card" hidden>
+              <span class="setup-dot"></span>
+              <span>尚未配置模型 API，<b>点此配置</b></span>
+            </button>
+          </div>
+          <div id="msgList" class="msg-list" hidden></div>
+        </div>
+
+        <div id="composerWrap" class="composer-wrap">
+          <div class="composer" id="composer">
+            <textarea id="input" rows="1" placeholder="今天我能帮您什么？" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+            <div class="composer-row">
+              <button type="button" id="btnAttach" class="btn-attach" aria-label="添加附件"></button>
+              <button type="button" id="btnSend" class="send-btn disabled" aria-label="发送"></button>
+            </div>
+          </div>
+          <div class="composer-meta">
+            <button type="button" id="btnMode" class="meta-btn"></button>
+            <button type="button" id="btnModel" class="meta-btn meta-model"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 学习页（复刻电脑端 Personalized Learning） -->
+      <section id="view-learning" class="view"></section>
+
+      <!-- 历史 / 资源页 -->
+      <section id="view-library" class="view"></section>
+
+      <!-- 设置页（复刻电脑端 Settings 行式布局） -->
+      <section id="view-settings" class="view"></section>
+    </main>
+
+    <!-- 底部导航：电脑端左侧栏在移动端的适配 -->
+    <nav id="tabbar" aria-label="主导航"></nav>
+  </div>
+
+  <!-- 侧边抽屉：复刻电脑端左侧栏 -->
+  <div id="drawerMask" class="mask"></div>
+  <aside id="drawer" aria-label="导航与会话">
+    <div class="drawer-head">
+      <img id="drawerLogo" src="logo-black.png" alt="">
+      <span class="drawer-ws">General workspace</span>
+      <button type="button" id="drawerSearch" class="icon-btn sm" aria-label="搜索会话"></button>
+    </div>
+    <nav id="drawerNav" class="drawer-nav"></nav>
+    <div class="drawer-sep"></div>
+    <div class="drawer-conv-head">
+      <span>Conversations</span>
+      <span class="count" id="drawerCount"></span>
+    </div>
+    <div id="drawerSessions" class="drawer-sessions"></div>
+    <div class="drawer-foot">
+      <button type="button" id="btnNewConv" class="new-conv-btn"></button>
+    </div>
+  </aside>
+
+  <!-- 底部弹出面板 -->
+  <div id="sheetMask" class="mask"></div>
+  <div id="sheet" class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="sheetTitle"></div>
+      <button type="button" id="sheetClose" class="sheet-close" aria-label="关闭"></button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+
+  <!-- 对话框（确认 / 输入 / 连接服务器） -->
+  <div id="dialogMask" class="mask"></div>
+  <div id="dialog" class="dialog" role="dialog" aria-modal="true"></div>
+
+  <div id="toast" role="status"></div>
+
+  <script src="vendor/marked.min.js"></script>
+  <script src="vendor/purify.min.js"></script>
+  <script src="vendor/highlight.min.js"></script>
+  <script src="vendor/katex.min.js"></script>
+  <script src="vendor/icons.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

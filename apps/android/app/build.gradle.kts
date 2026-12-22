@@ -11,8 +11,8 @@ android {
         applicationId = "com.yunmo.deeptutor"
         minSdk = 24
         targetSdk = 34
-        versionCode = 10800
-        versionName = "1.8.0"
+        versionCode = 20000
+        versionName = "2.0.0"
     }
 
     buildTypes {
@@ -36,4 +36,4 @@ android {
 }
 
 // This client intentionally has no third-party dependencies: the whole UI is
-// the system WebView plus a small native setup/error shell.
+// the system WebView plus a small native shell. Offline assets live in app/src/main/assets/app.

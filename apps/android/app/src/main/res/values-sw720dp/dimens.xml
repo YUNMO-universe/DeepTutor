@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 大平板（≥720dp）：远程表单进一步收窄，避免长输入框拉伸。 -->
+    <dimen name="setup_padding_h">140dp</dimen>
+</resources>

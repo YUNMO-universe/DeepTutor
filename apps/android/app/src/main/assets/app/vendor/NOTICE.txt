@@ -1,4 +1,4 @@
-Third-party libraries bundled with the DeepTutor Android standalone client.
+Third-party libraries bundled with the DeepTutor Android client.
 All of them are shipped locally (no CDN) and are unmodified except for
 katex.min.css, whose font URLs were inlined as base64 data URIs.
 
@@ -6,5 +6,6 @@ katex.min.css, whose font URLs were inlined as base64 data URIs.
 - DOMPurify 3.2.4 ............... Apache-2.0 OR MPL-2.0 ....... https://github.com/cure53/DOMPurify
 - highlight.js 11.10.0 .......... BSD-3-Clause ............... https://github.com/highlightjs/highlight.js
 - KaTeX 0.16.11 ................. MIT License ................ https://github.com/KaTeX/KaTeX
+- Lucide icons 0.469.0 .......... ISC License ................ https://lucide.dev
 
 The DeepTutor application itself is licensed under Apache-2.0.

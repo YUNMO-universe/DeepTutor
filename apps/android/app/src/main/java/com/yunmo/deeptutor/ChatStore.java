@@ -122,6 +122,9 @@ class ChatStore {
             s.put("systemPrompt", DEFAULT_SYSTEM_PROMPT);
             s.put("temperature", 0.7);
             s.put("historyLimit", 20);
+            s.put("theme", "snow");
+            s.put("defaultMode", "chat");
+            s.put("serverUrl", "");
         } catch (JSONException ignored) { }
         return s;
     }
@@ -148,6 +151,9 @@ class ChatStore {
             out.put("systemPrompt", over.optString("systemPrompt", base.optString("systemPrompt")));
             out.put("temperature", over.optDouble("temperature", base.optDouble("temperature", 0.7)));
             out.put("historyLimit", over.optInt("historyLimit", base.optInt("historyLimit", 20)));
+            out.put("theme", validTheme(over.optString("theme", base.optString("theme", "snow"))));
+            out.put("defaultMode", validMode(over.optString("defaultMode", base.optString("defaultMode", "chat"))));
+            out.put("serverUrl", over.optString("serverUrl", base.optString("serverUrl", "")));
         } catch (JSONException ignored) { }
         return out;
     }
@@ -196,6 +202,13 @@ class ChatStore {
             out.put("systemPrompt", in.optString("systemPrompt", DEFAULT_SYSTEM_PROMPT));
             out.put("temperature", temp);
             out.put("historyLimit", hist);
+            out.put("theme", validTheme(in.optString("theme", settings == null ? "snow" : settings.optString("theme", "snow"))));
+            out.put("defaultMode", validMode(in.optString("defaultMode", settings == null ? "chat" : settings.optString("defaultMode", "chat"))));
+            String serverUrl = in.optString("serverUrl", settings == null ? "" : settings.optString("serverUrl", "")).trim();
+            if (serverUrl.length() > 400) {
+                serverUrl = serverUrl.substring(0, 400);
+            }
+            out.put("serverUrl", serverUrl);
             settings = out;
             writeText(new File(dir, "settings.json"), out.toString());
             return out;
@@ -477,13 +490,51 @@ class ChatStore {
         }
     }
 
+    private static String validTheme(String t) {
+        if ("cream".equals(t) || "dark".equals(t) || "snow".equals(t)) {
+            return t;
+        }
+        return "snow";
+    }
+
+    private static String validMode(String m) {
+        if ("tutor".equals(m) || "quiz".equals(m) || "concise".equals(m) || "chat".equals(m)) {
+            return m;
+        }
+        return "chat";
+    }
+
+    /** 对话模式对应的附加系统提示（与移动端界面的四种模式一致）。 */
+    static String modePrompt(String mode) {
+        if (mode == null) {
+            return "";
+        }
+        switch (mode) {
+            case "tutor":
+                return "【当前模式：苏格拉底导师】请优先通过提问与引导帮助我思考，不要直接给出完整答案；每次只推进一步，并检查我是否理解。";
+            case "quiz":
+                return "【当前模式：出题练习】你是一位出题老师。请围绕当前话题出题；在我作答之前不要公布答案，等我作答后再逐题批改并讲解。";
+            case "concise":
+                return "【当前模式：简明解释】请用最简洁清晰的语言回答，先给结论，重点突出，避免冗余铺垫。";
+            default:
+                return "";
+        }
+    }
+
+    JSONArray context(String sessionId, JSONObject st) throws JSONException {
+        return context(sessionId, st, null);
+    }
+
     /**
-     * 构造发送给模型的上下文：system 提示 + 最近 historyLimit 条消息，
+     * 构造发送给模型的上下文：模式提示 + system 提示 + 最近 historyLimit 条消息，
      * 并按总字符上限从最旧的消息开始裁剪，避免超出模型上下文窗口。
      */
-    JSONArray context(String sessionId, JSONObject st) throws JSONException {
+    JSONArray context(String sessionId, JSONObject st, String mode) throws JSONException {
         JSONArray out = new JSONArray();
-        String sys = st.optString("systemPrompt", "").trim();
+        String modePart = modePrompt(mode);
+        String userPart = st.optString("systemPrompt", "").trim();
+        String sys = modePart.isEmpty() ? userPart : (userPart.isEmpty() ? modePart : modePart + "\n\n" + userPart);
+        sys = sys.trim();
         if (!sys.isEmpty()) {
             JSONObject m = new JSONObject();
             m.put("role", "system");
@@ -533,5 +584,145 @@ class ChatStore {
             }
         }
         return out;
+    }
+
+    // -------------------------------------------------------------- activities
+
+    private static final String ACTIVITIES_FILE = "activities.json";
+
+    private JSONArray loadActivitiesLocked() {
+        JSONArray arr = null;
+        String raw = readText(new File(dir, ACTIVITIES_FILE));
+        if (raw != null) {
+            try {
+                arr = new JSONArray(raw);
+            } catch (Exception ignored) { }
+        }
+        if (arr == null) {
+            arr = new JSONArray();
+        }
+        sortActivities(arr);
+        return arr;
+    }
+
+    private static void sortActivities(JSONArray arr) {
+        List<JSONObject> list = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o != null) {
+                list.add(o);
+            }
+        }
+        Collections.sort(list, (a, b) -> Long.compare(b.optLong("updatedAt", 0), a.optLong("updatedAt", 0)));
+        while (arr.length() > 0) {
+            arr.remove(arr.length() - 1);
+        }
+        for (JSONObject o : list) {
+            arr.put(o);
+        }
+    }
+
+    JSONArray listActivities() {
+        synchronized (lock) {
+            return loadActivitiesLocked();
+        }
+    }
+
+    /** 新建或更新一条学习活动；返回规范化后的活动对象。 */
+    JSONObject saveActivity(JSONObject in) throws JSONException {
+        synchronized (lock) {
+            String title = in.optString("title", "").trim();
+            if (title.isEmpty()) {
+                throw new JSONException("请填写学习活动标题");
+            }
+            String kind = in.optString("kind", "practice");
+            if (!"practice".equals(kind) && !"lesson".equals(kind) && !"books".equals(kind)
+                    && !"mastery".equals(kind) && !"reading".equals(kind)) {
+                kind = "practice";
+            }
+            String sessionId = cleanId(in.optString("sessionId", ""));
+            long now = System.currentTimeMillis();
+            String id = cleanId(in.optString("id", ""));
+            if (id.isEmpty()) {
+                id = "a" + now + Integer.toHexString(random.nextInt(0x1000));
+            }
+            JSONObject out = new JSONObject();
+            out.put("id", id);
+            out.put("kind", kind);
+            out.put("title", title.length() > 80 ? title.substring(0, 80) : title);
+            out.put("sessionId", sessionId);
+            if (in.has("meta")) {
+                String meta = in.optString("meta", "");
+                if (meta.length() > 80) {
+                    meta = meta.substring(0, 80);
+                }
+                out.put("meta", meta);
+            }
+            out.put("createdAt", in.optLong("createdAt", now));
+            out.put("updatedAt", now);
+
+            JSONArray arr = loadActivitiesLocked();
+            JSONArray next = new JSONArray();
+            boolean replaced = false;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) {
+                    continue;
+                }
+                if (id.equals(o.optString("id"))) {
+                    next.put(out);
+                    replaced = true;
+                } else {
+                    next.put(o);
+                }
+            }
+            if (!replaced) {
+                next.put(out);
+            }
+            sortActivities(next);
+            writeText(new File(dir, ACTIVITIES_FILE), next.toString());
+            return out;
+        }
+    }
+
+    void deleteActivity(String id) {
+        synchronized (lock) {
+            String cid = cleanId(id);
+            if (cid.isEmpty()) {
+                return;
+            }
+            JSONArray arr = loadActivitiesLocked();
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o != null && !cid.equals(o.optString("id"))) {
+                    next.put(o);
+                }
+            }
+            writeText(new File(dir, ACTIVITIES_FILE), next.toString());
+        }
+    }
+
+    /** 清除全部会话（模型设置保留）及其关联的学习活动。 */
+    void clearAllSessions() {
+        synchronized (lock) {
+            for (int i = 0; i < index.length(); i++) {
+                JSONObject o = index.optJSONObject(i);
+                if (o == null) {
+                    continue;
+                }
+                String id = cleanId(o.optString("id", ""));
+                if (!id.isEmpty()) {
+                    File f = sessionFile(id);
+                    if (f.exists() && !f.delete()) {
+                        Log.w(TAG, "cannot delete " + f.getName());
+                    }
+                }
+            }
+            index = new JSONArray();
+            saveIndex();
+            setActiveInternal(null);
+            writeText(new File(dir, ACTIVITIES_FILE), "[]");
+        }
     }
 }

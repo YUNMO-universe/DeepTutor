@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 远程服务器页：手机上的表单左右留白；平板在 values-sw600dp 中覆盖。 -->
+    <dimen name="setup_padding_h">28dp</dimen>
+    <dimen name="topbar_height">52dp</dimen>
+</resources>
