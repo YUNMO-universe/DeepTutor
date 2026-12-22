@@ -78,7 +78,7 @@ public class RemoteActivity extends Activity {
 
     private SharedPreferences prefs;
     private String serverUrl;
-    private String versionName = "2.0.0";
+    private String versionName = "2.1.0";
 
     private ValueCallback<Uri[]> filePathCallback;
     private PermissionRequest pendingPermissionRequest;

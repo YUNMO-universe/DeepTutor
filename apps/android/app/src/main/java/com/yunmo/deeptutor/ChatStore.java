@@ -475,6 +475,20 @@ class ChatStore {
         }
     }
 
+    /** 设置会话级系统提示词（伙伴/角色人格），写入会话对象供 context() 读取。 */
+    void setSessionSystem(String id, String system) {
+        synchronized (lock) {
+            JSONObject s = readSession(id);
+            if (s == null) {
+                return;
+            }
+            try {
+                s.put("sessionSystem", system == null ? "" : system);
+                writeSession(s);
+            } catch (JSONException ignored) { }
+        }
+    }
+
     void renameSession(String id, String title) {
         synchronized (lock) {
             JSONObject s = readSession(id);
@@ -533,7 +547,17 @@ class ChatStore {
         JSONArray out = new JSONArray();
         String modePart = modePrompt(mode);
         String userPart = st.optString("systemPrompt", "").trim();
-        String sys = modePart.isEmpty() ? userPart : (userPart.isEmpty() ? modePart : modePart + "\n\n" + userPart);
+        // 会话级系统提示（伙伴/精读等角色的独立人格），优先于全局提示
+        String sessionPart = "";
+        JSONObject sessionObj = readSession(sessionId);
+        if (sessionObj != null) {
+            sessionPart = sessionObj.optString("sessionSystem", "").trim();
+        }
+        String combined = userPart;
+        if (!sessionPart.isEmpty()) {
+            combined = combined.isEmpty() ? sessionPart : combined + "\n\n" + sessionPart;
+        }
+        String sys = modePart.isEmpty() ? combined : (combined.isEmpty() ? modePart : modePart + "\n\n" + combined);
         sys = sys.trim();
         if (!sys.isEmpty()) {
             JSONObject m = new JSONObject();
@@ -542,7 +566,7 @@ class ChatStore {
             out.put(m);
         }
         synchronized (lock) {
-            JSONObject s = readSession(sessionId);
+            JSONObject s = sessionObj;
             if (s == null) {
                 return out;
             }
@@ -723,6 +747,122 @@ class ChatStore {
             saveIndex();
             setActiveInternal(null);
             writeText(new File(dir, ACTIVITIES_FILE), "[]");
+        }
+    }
+
+    // ---------------------------------------------------------- collections
+    // 通用本地集合存储，支撑伙伴、笔记、日程、任务、文档、书籍、路径、阅读等
+    // 全部功能。每个集合一个 col_<name>.json 文件，存放在应用私有目录，全程离线。
+
+    private static String cleanCol(String name) {
+        if (name == null) {
+            return "";
+        }
+        String n = name.replaceAll("[^A-Za-z0-9_-]", "");
+        return n.length() > 40 ? n.substring(0, 40) : n;
+    }
+
+    private File colFile(String name) {
+        return new File(dir, "col_" + cleanCol(name) + ".json");
+    }
+
+    private JSONArray loadColLocked(String name) {
+        JSONArray arr = null;
+        String raw = readText(colFile(name));
+        if (raw != null) {
+            try {
+                arr = new JSONArray(raw);
+            } catch (Exception ignored) { }
+        }
+        return arr == null ? new JSONArray() : arr;
+    }
+
+    /** 列出集合中的全部对象；若每条都带 updatedAt，则按时间倒序。 */
+    JSONArray colList(String name) {
+        synchronized (lock) {
+            JSONArray arr = loadColLocked(name);
+            boolean sortable = arr.length() > 0;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null || !o.has("updatedAt")) {
+                    sortable = false;
+                    break;
+                }
+            }
+            if (!sortable) {
+                return arr;
+            }
+            List<JSONObject> list = new ArrayList<>();
+            for (int i = 0; i < arr.length(); i++) {
+                list.add(arr.optJSONObject(i));
+            }
+            Collections.sort(list, (a, b) -> Long.compare(b.optLong("updatedAt", 0), a.optLong("updatedAt", 0)));
+            JSONArray next = new JSONArray();
+            for (JSONObject o : list) {
+                next.put(o);
+            }
+            return next;
+        }
+    }
+
+    /** 新建或更新一条记录（按 id 匹配），自动补全 id/createdAt/updatedAt。 */
+    JSONObject colSave(String name, JSONObject in) throws JSONException {
+        synchronized (lock) {
+            long now = System.currentTimeMillis();
+            String id = cleanId(in.optString("id", ""));
+            if (id.isEmpty()) {
+                id = "c" + now + Integer.toHexString(random.nextInt(0x1000));
+            }
+            JSONObject out = new JSONObject(in.toString());
+            out.put("id", id);
+            if (!out.has("createdAt") || out.isNull("createdAt")) {
+                out.put("createdAt", in.optLong("createdAt", now));
+            }
+            out.put("updatedAt", now);
+            JSONArray arr = loadColLocked(name);
+            JSONArray next = new JSONArray();
+            boolean replaced = false;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) {
+                    continue;
+                }
+                if (id.equals(o.optString("id"))) {
+                    next.put(out);
+                    replaced = true;
+                } else {
+                    next.put(o);
+                }
+            }
+            if (!replaced) {
+                next.put(out);
+            }
+            writeText(colFile(name), next.toString());
+            return out;
+        }
+    }
+
+    void colDelete(String name, String id) {
+        synchronized (lock) {
+            String cid = cleanId(id);
+            if (cid.isEmpty()) {
+                return;
+            }
+            JSONArray arr = loadColLocked(name);
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o != null && !cid.equals(o.optString("id"))) {
+                    next.put(o);
+                }
+            }
+            writeText(colFile(name), next.toString());
+        }
+    }
+
+    void colClear(String name) {
+        synchronized (lock) {
+            writeText(colFile(name), "[]");
         }
     }
 }

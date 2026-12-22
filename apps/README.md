@@ -14,13 +14,16 @@ optional WebView entry to the full server workspace.
 
 Desktop platforms share `desktop/`; each build target has its own folder in
 `desktop/platforms/`, so a Linux build belongs there rather than in a new app. Mobile clients cannot run the Python core locally,
-so they live in their own folders as remote clients. The Android client has two
-entries. The default "local workspace" needs no server at all: it mirrors the
-desktop UI, talks to any OpenAI-compatible chat API configured on the device,
-and keeps conversations and learning activities locally. "Connect server" is a
-WebView shell that loads the same `web/` workspace from a running DeepTutor
-server (default port 3782), so models, knowledge bases and sessions stay on the
-server and are shared with the desktop and browser.
+so they live in their own folders. The Android client has two entries. The
+default "local workspace" needs no server at all: it mirrors the desktop UI,
+talks to any OpenAI-compatible chat API configured on the device, and keeps all
+data locally. Since v2.1.0 every feature runs offline — Partners, Learning
+Space (notes & memory), Calendar, Task Board, Co-Writer, Books, Mastery Paths
+and Immersive Reading are all implemented natively with the device's configured
+model, not just chat. "Connect server" is an optional WebView shell that loads
+the same `web/` workspace from a running DeepTutor server (default port 3782)
+for server-only capabilities like knowledge-base RAG and deep research, sharing
+models, knowledge bases and sessions with the desktop and browser.
 
 Every app is versioned with the core it ships and names itself in full, e.g.
 `Open DeepTutor for MacOS with Apple Silicon v<version>` or

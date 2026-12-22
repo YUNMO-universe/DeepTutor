@@ -36,21 +36,25 @@
   var KINDS = {
     practice: { name: '练习', icon: 'clipboard-check', desc: '围绕一个主题出题，作答后逐题批改讲解' },
     lesson: { name: '引导课', icon: 'lightbulb', desc: '循序渐进讲透一个主题，边讲边问' },
-    books: { name: '书籍', icon: 'book-open-text', server: true, desc: '把 PDF 与文档变成可交互的活书' },
-    mastery: { name: '掌握路径', icon: 'route', server: true, desc: '围绕主题生成分阶段的掌握路径' },
-    reading: { name: '沉浸阅读', icon: 'book-marked', server: true, desc: '精读长文档，随时选中提问' }
+    books: { name: '书籍', icon: 'book-open-text', view: 'books', desc: '把文档变成可讲解、可提问的活书' },
+    mastery: { name: '掌握路径', icon: 'route', view: 'mastery', desc: '围绕主题生成分阶段的掌握路径' },
+    reading: { name: '沉浸阅读', icon: 'book-marked', view: 'reading', desc: '精读长文档，随时选中提问' }
   };
 
   var NAV_ITEMS = [
     { key: 'home', label: 'Home', icon: 'house', view: 'chat' },
-    { key: 'partners', label: 'Partners', icon: 'heart-handshake', server: true, desc: '常驻学习伙伴与聊天渠道（飞书、Telegram、Slack 等）' },
+    { key: 'partners', label: 'Partners', icon: 'heart-handshake', view: 'partners', desc: '常驻 AI 学习伙伴' },
     { key: 'learning', label: 'Personalized Learning', icon: 'graduation-cap', view: 'learning' },
-    { key: 'space', label: 'Learning Space', icon: 'layout-grid', server: true, desc: '笔记本、记忆与学习空间' },
-    { key: 'calendar', label: 'Calendar', icon: 'calendar-days', server: true, desc: '学习日历与日程安排' },
-    { key: 'kanban', label: 'Task Board', icon: 'list-todo', server: true, desc: '学习任务看板' },
-    { key: 'cowriter', label: 'Co-Writer', icon: 'pen-line', server: true, desc: '协作写文档的编辑器' },
+    { key: 'space', label: 'Learning Space', icon: 'layout-grid', view: 'space', desc: '笔记本、记忆与学习空间' },
+    { key: 'calendar', label: 'Calendar', icon: 'calendar-days', view: 'calendar', desc: '学习日历与日程安排' },
+    { key: 'kanban', label: 'Task Board', icon: 'list-todo', view: 'kanban', desc: '学习任务看板' },
+    { key: 'cowriter', label: 'Co-Writer', icon: 'pen-line', view: 'cowriter', desc: '写作与润色编辑器' },
     { key: 'settings', label: 'Settings', icon: 'settings', view: 'settings' }
   ];
+
+  // 本地工作台视图（由 local.js / local2.js 提供渲染器）
+  var LOCAL_VIEWS = { partners: 'Partners', space: 'Space', calendar: 'Calendar', kanban: 'Kanban',
+    cowriter: 'CoWriter', books: 'Books', mastery: 'Mastery', reading: 'Reading' };
 
   var TABS = [
     { view: 'chat', label: 'Chat', icon: 'message-square' },
@@ -299,10 +303,14 @@
         '<button type="button" class="icon-btn" id="btnChatMenu" aria-label="对话选项">' + ic('ellipsis') + '</button>' +
         '</div>';
     } else {
-      var titles = { learning: 'Learning', library: 'Library', settings: 'Settings' };
-      var icons = { learning: 'graduation-cap', library: 'library', settings: 'settings' };
+      var titles = { learning: 'Learning', library: 'Library', settings: 'Settings',
+        partners: 'Partners', space: 'Learning Space', calendar: 'Calendar', kanban: 'Task Board',
+        cowriter: 'Co-Writer', books: '书籍', mastery: '掌握路径', reading: '沉浸阅读' };
+      var icons = { learning: 'graduation-cap', library: 'library', settings: 'settings',
+        partners: 'heart-handshake', space: 'layout-grid', calendar: 'calendar-days', kanban: 'list-todo',
+        cowriter: 'pen-line', books: 'book-open-text', mastery: 'route', reading: 'book-marked' };
       html += '<button type="button" class="icon-btn" id="btnMenu" aria-label="打开导航">' + ic('panel-left') + '</button>';
-      html += '<div class="top-title">' + ic(icons[S.view], 'sm') + '<span>' + titles[S.view] + '</span></div>';
+      html += '<div class="top-title">' + ic(icons[S.view] || 'layers', 'sm') + '<span>' + (titles[S.view] || 'DeepTutor') + '</span></div>';
       html += '<div class="top-actions">' +
         (S.view === 'learning' ? '<button type="button" class="icon-btn" id="btnNewActivityTop" aria-label="新建学习活动">' + ic('plus') + '</button>' : '') +
         '</div>';
@@ -320,8 +328,7 @@
     $('drawerNav').innerHTML = NAV_ITEMS.map(function (it) {
       var active = it.view && S.view === it.view;
       return '<button type="button" class="nav-item' + (active ? ' active' : '') + '" data-nav="' + it.key + '">' +
-        ic(it.icon) + '<span class="nav-label">' + esc(it.label) + '</span>' +
-        (it.server ? ic('chevron-right', 'xs') : '') + '</button>';
+        ic(it.icon) + '<span class="nav-label">' + esc(it.label) + '</span></button>';
     }).join('');
   }
 
@@ -812,7 +819,10 @@
     $('learnTabs').onclick = function (ev) {
       var tab = ev.target.closest('.pill');
       if (!tab) return;
-      S.activityFilter = tab.getAttribute('data-filter');
+      var f = tab.getAttribute('data-filter');
+      // books/mastery/reading 是完整的本地功能工作台，直接切到对应视图
+      if (f === 'books' || f === 'mastery' || f === 'reading') { switchView(f); return; }
+      S.activityFilter = f;
       renderLearning();
     };
 
@@ -829,31 +839,16 @@
       if (!btn) return;
       var act = btn.getAttribute('data-act');
       if (act === 'new-activity') openActivitySheet();
-      else if (act === 'connect-server') openServerGate('连接 DeepTutor 服务器', '在完整工作台中使用书籍、掌握路径与沉浸阅读');
     };
   }
 
   function renderLearning() {
     if (!$('learnTabs')) return;
     var filter = S.activityFilter;
-    var serverOnly = { books: 1, mastery: 1, reading: 1 };
 
     $('learnTabs').innerHTML = LEARN_TABS.map(function (t) {
       return '<button type="button" class="pill' + (t.id === filter ? ' active' : '') + '" data-filter="' + t.id + '">' + t.label + '</button>';
     }).join('');
-
-    if (serverOnly[filter]) {
-      var k = KINDS[filter];
-      $('learnHead').hidden = true;
-      $('learnContent').innerHTML =
-        '<div class="empty-block">' +
-          '<div class="eb-ic">' + ic(k.icon) + '</div>' +
-          '<div class="eb-title">' + esc(k.name) + '</div>' +
-          '<p class="eb-text">' + esc(k.desc) + '。该功能需要连接运行中的 DeepTutor 服务器，在完整工作台中打开。</p>' +
-          '<button type="button" class="btn-primary" data-act="connect-server">连接服务器</button>' +
-        '</div>';
-      return;
-    }
 
     var list = S.activities.filter(function (a) { return filter === 'all' || a.kind === filter; });
     $('learnHead').hidden = false;
@@ -890,22 +885,19 @@
     var order = ['practice', 'lesson', 'books', 'mastery', 'reading'];
     var html = '<div class="menu-list">' + order.map(function (id) {
       var k = KINDS[id];
-      return '<button type="button" class="menu-item' + (k.server ? ' locked' : '') + '" data-kind="' + id + '">' +
+      return '<button type="button" class="menu-item" data-kind="' + id + '">' +
         '<span class="menu-ic">' + ic(k.icon) + '</span>' +
         '<span class="menu-main"><span class="menu-t">' + esc(k.name) + '</span><span class="menu-d">' + esc(k.desc) + '</span></span>' +
-        (k.server ? '<span class="menu-badge">需服务器</span>' : ic('chevron-right', 'chev')) +
-        '</button>';
+        ic('chevron-right', 'chev') + '</button>';
     }).join('') + '</div>';
     openSheet('新建学习活动', html);
     $$('#sheetBody [data-kind]').forEach(function (el) {
       el.onclick = function () {
         var id = el.getAttribute('data-kind');
         var k = KINDS[id];
-        if (k.server) {
-          closeSheet();
-          openServerGate(k.name, k.desc);
-          return;
-        }
+        closeSheet();
+        // books/mastery/reading 是完整的本地工作台
+        if (k.view) { switchView(k.view); return; }
         openActivityForm(id);
       };
     });
@@ -1412,8 +1404,16 @@
   function switchView(view) {
     if (!view) view = 'chat';
     S.view = view;
+    // 本地工作台视图按需创建容器，必须在切换 active 之前完成
+    if (LOCAL_VIEWS[view] && !$('view-' + view)) {
+      var c = document.createElement('section');
+      c.id = 'view-' + view;
+      c.className = 'view';
+      $('main').appendChild(c);
+    }
     $$('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + view); });
     closeDrawer();
+    renderDrawerNav();
     renderTopbar();
     renderTabbar();
     if (view === 'chat') {
@@ -1425,6 +1425,12 @@
       renderLibrary();
     } else if (view === 'settings') {
       fillSettingsForm();
+    } else if (LOCAL_VIEWS[view]) {
+      var container = $('view-' + view);
+      var L = window.__dtLocal;
+      var mod = L && L[LOCAL_VIEWS[view]];
+      if (mod && mod.render) mod.render(container);
+      else container.innerHTML = '<div class="page"><div class="empty-block"><div class="eb-title">功能加载中</div><p class="eb-text">如果一直显示，请检查资源完整性。</p></div></div>';
     }
     if (view !== 'chat') {
       window.scrollTo(0, 0);
@@ -1441,7 +1447,21 @@
       if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); submit(); }
     });
     $('btnSend').onclick = function () { if (S.streaming) stop(); else submit(); };
-    $('btnAttach').onclick = function () { openServerGate('文件上传', '在完整工作台中上传 PDF、图片与文档附件'); };
+    $('btnAttach').onclick = function () {
+      var L = window.__dtLocal;
+      if (!L || !L.pickText) { toast('当前环境不支持文件导入'); return; }
+      toast('正在读取文件…');
+      L.pickText().then(function (f) {
+        if (!f) return;
+        var input = $('input');
+        var wrap = '【导入文件：' + f.name + '】\n\n' + f.content + '\n\n（请基于以上文件内容回答）';
+        input.value = (input.value ? input.value + '\n\n' : '') + wrap;
+        autoGrow();
+        updateComposer();
+        focusInput();
+        toast('已导入「' + f.name + '」');
+      }).catch(function (e) { toast(e || '导入失败'); });
+    };
     $('btnMode').onclick = openModeSheet;
     $('btnModel').onclick = function () {
       switchView('settings');
@@ -1483,7 +1503,6 @@
         NAV_ITEMS.forEach(function (x) { if (x.key === key) item = x; });
         if (!item) return;
         closeDrawer();
-        if (item.server) { openServerGate(item.label, item.desc); return; }
         switchView(item.view);
         return;
       }
@@ -1498,6 +1517,35 @@
     $('sheetMask').onclick = closeSheet;
     $('sheetClose').onclick = closeSheet;
     $('dialogMask').onclick = closeDialog;
+  }
+
+  // 从本地工作台（伙伴/精读等）进入一个带专属人格的对话
+  function startConversation(opts) {
+    if (S.streaming) { toast('正在生成回答，请先停止'); return; }
+    if (!isConfigured()) { toast('请先在设置中配置模型 API'); switchView('settings'); return; }
+    var created = parse(B.createSession ? B.createSession() : 'null', null);
+    if (!created || !created.id) { toast('创建会话失败'); return; }
+    var id = created.id;
+    try {
+      if (B.renameSession) B.renameSession(id, opts.title || '新对话');
+      if (B.setSessionSystem && opts.systemPrompt) B.setSessionSystem(id, opts.systemPrompt);
+      if (B.setActive) B.setActive(id);
+    } catch (e) { /* ignore */ }
+    S.currentId = id;
+    S.messages = [];
+    S.error = null;
+    S.mode = 'chat';
+    refreshSessions();
+    switchView('chat');
+    renderChat();
+    renderTopbar();
+    updateModeUI();
+    updateComposer();
+    if (opts.firstMessage) {
+      setTimeout(function () { submit(opts.firstMessage); }, 60);
+    } else {
+      focusInput();
+    }
   }
 
   // -------------------------------------------------------------------- init
@@ -1564,11 +1612,18 @@
     init();
   }
 
-  // 调试 / 测试钩子
+  // 调试 / 测试钩子 + 本地工作台（local.js / local2.js）依赖的公共能力
   window.__dtApp = {
     state: S,
     switchView: switchView,
     openActivitySheet: openActivitySheet,
-    renderLearning: renderLearning
+    renderLearning: renderLearning,
+    renderMd: mdToHtml,
+    openSheetHtml: openSheet,
+    closeSheet: closeSheet,
+    confirm: confirmDialog,
+    prompt: promptDialog,
+    toast: toast,
+    startConversation: startConversation
   };
 })();

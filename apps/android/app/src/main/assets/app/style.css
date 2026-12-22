@@ -1534,3 +1534,175 @@ html[data-theme="dark"] .hljs-deletion { color: #ffdcd7; background: #67060c; }
   .chat-empty { padding-top: 20px; padding-bottom: 24px; }
   .page { padding-top: 10px; padding-bottom: 32px; }
 }
+
+/* ==========================================================================
+   本地工作台功能（Partners / Space / Calendar / Kanban / Co-Writer /
+   书籍 / 掌握路径 / 沉浸阅读）—— 全部离线可用
+   ========================================================================== */
+
+.spin { animation: spin 1s linear infinite; }
+
+.loc-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; margin-bottom: 18px;
+}
+.loc-head-txt { min-width: 0; }
+.loc-head-txt h2 { font-size: 20px; font-weight: 680; margin: 0; letter-spacing: -.01em; }
+.loc-head-txt p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted-fg); }
+.loc-head-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; flex-wrap: nowrap; justify-content: flex-end; }
+.loc-head-actions .btn-primary, .loc-head-actions .btn-outline { white-space: nowrap; }
+.loc-head-txt p { max-width: 100%; }
+
+.btn-icon {
+  width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border);
+  display: inline-flex; align-items: center; justify-content: center; color: var(--muted-fg);
+  background: var(--card);
+}
+.btn-icon .ic { width: 17px; height: 17px; }
+.btn-icon:active { background: var(--muted); }
+
+.btn-outline.sm, .btn-primary.sm { padding: 6px 10px; font-size: 12.5px; min-height: 0; }
+
+/* --- Partners --- */
+.partner-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 8px; }
+.partner-card {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start;
+  gap: 5px; padding: 14px; min-height: 104px; border: 1px solid var(--border);
+  border-radius: 16px; background: var(--card); text-align: left; transition: border-color .15s, transform .1s;
+}
+.partner-card:active { transform: scale(.98); border-color: color-mix(in srgb, var(--fg) 25%, var(--border)); }
+.partner-emoji { font-size: 26px; line-height: 1; }
+.partner-name { font-size: 14px; font-weight: 640; }
+.partner-desc { font-size: 11.5px; color: var(--muted-fg); line-height: 1.4; }
+.partner-go { position: absolute; right: 12px; top: 12px; color: var(--muted-fg); }
+.partner-go .ic { width: 15px; height: 15px; }
+
+/* --- Learning Space: memory cards --- */
+.mem-list { display: flex; flex-direction: column; gap: 8px; }
+.mem-row {
+  position: relative; border: 1px solid var(--border); border-radius: 13px;
+  background: var(--card); padding: 12px 40px 12px 13px;
+}
+.mem-q { display: flex; align-items: center; gap: 6px; font-weight: 620; font-size: 13.5px; }
+.mem-q .ic { color: var(--muted-fg); }
+.mem-a { margin-top: 6px; font-size: 12.5px; color: var(--muted-fg); line-height: 1.55; }
+.mem-del { position: absolute; right: 6px; top: 6px; width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--muted-fg); }
+.mem-del:active { background: var(--muted); }
+
+.loc-detail-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.loc-note-body { font-size: 14px; }
+
+/* --- Calendar --- */
+.cal-month { font-size: 13.5px; font-weight: 620; min-width: 90px; text-align: center; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal-dow { margin-bottom: 4px; }
+.cal-dow > div { text-align: center; font-size: 11px; color: var(--muted-fg); padding: 4px 0; }
+.cal-cell {
+  position: relative; aspect-ratio: 1 / 1; border-radius: 9px; border: 1px solid transparent;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: 12.5px; background: var(--card);
+}
+.cal-cell.empty { background: transparent; }
+.cal-cell:not(.empty):not(.today):active { background: var(--muted); }
+.cal-cell.today { border-color: var(--fg); font-weight: 680; }
+.cal-num { line-height: 1; }
+.cal-dots { display: flex; gap: 2px; }
+.dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; background: var(--primary); }
+.dot.green { background: #168a53; } .dot.amber { background: #c07a12; } .dot.purple { background: #8250df; }
+.cal-cnt { position: absolute; top: 3px; right: 4px; font-size: 9px; color: var(--muted-fg); }
+.ev-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--card); margin-bottom: 7px;
+}
+.ev-color { width: 4px; align-self: stretch; border-radius: 4px; background: var(--primary); flex-shrink: 0; }
+.ev-color.green { background: #168a53; } .ev-color.amber { background: #c07a12; } .ev-color.purple { background: #8250df; }
+.ev-main { flex: 1; min-width: 0; display: block; }
+.ev-title { display: block; font-size: 13.5px; font-weight: 600; }
+.ev-time { display: block; font-size: 11.5px; color: var(--muted-fg); margin-top: 2px; }
+.loc-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chip-blue.active { } .chip-green.active { background: #168a53; border-color: #168a53; color: #fff; }
+.chip-amber.active { background: #c07a12; border-color: #c07a12; color: #fff; }
+.chip-purple.active { background: #8250df; border-color: #8250df; color: #fff; }
+
+/* --- Kanban --- */
+.kanban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: start; }
+.kanban-col { background: var(--secondary); border-radius: 14px; padding: 10px; min-height: 120px; }
+.kanban-col-head { display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 650; margin-bottom: 8px; }
+.kanban-col-head .ic { color: var(--muted-fg); }
+.kanban-cnt { margin-left: auto; font-size: 11px; color: var(--muted-fg); }
+.kanban-body { display: flex; flex-direction: column; gap: 7px; }
+.kanban-empty { font-size: 11.5px; color: var(--muted-fg); text-align: center; padding: 16px 4px; }
+.task-card { background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 10px; }
+.task-title { font-size: 13px; font-weight: 600; line-height: 1.4; }
+.task-note { font-size: 11.5px; color: var(--muted-fg); margin-top: 4px; line-height: 1.4; }
+.task-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; gap: 6px; }
+.task-due { font-size: 10.5px; color: var(--muted-fg); }
+.task-move { display: flex; gap: 2px; }
+.task-move button { width: 24px; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--muted-fg); }
+.task-move button:active { background: var(--muted); }
+
+/* --- Co-Writer --- */
+.cw-editor { display: flex; flex-direction: column; }
+.cw-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.cw-ai {
+  display: inline-flex; align-items: center; gap: 5px; padding: 7px 10px;
+  border: 1px solid var(--border); border-radius: 9px; font-size: 12.5px; color: var(--fg);
+  background: var(--secondary);
+}
+.cw-ai .ic { color: var(--primary); }
+.cw-ai:active { background: var(--muted); }
+.cw-ai:disabled { opacity: .5; }
+.cw-body {
+  width: 100%; border: 1px solid var(--border); border-radius: 12px; background: var(--bg);
+  padding: 12px; font-size: 13.5px; line-height: 1.65; color: var(--fg); outline: none; resize: vertical;
+  font-family: var(--font-mono);
+}
+.cw-body:focus { border-color: color-mix(in srgb, var(--fg) 28%, var(--border)); }
+.cw-status { font-size: 11.5px; color: var(--muted-fg); min-height: 18px; margin: 6px 0; }
+
+/* --- 书籍 / 沉浸阅读：导入区、阅读器、问答 --- */
+.import-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.import-hint { font-size: 11px; color: var(--muted-fg); }
+.book-summary, .qa-a {
+  border: 1px solid var(--border); border-radius: 13px; background: var(--secondary);
+  padding: 12px 14px; margin-bottom: 12px; font-size: 13.5px;
+}
+.book-summary-h { display: flex; align-items: center; gap: 6px; font-weight: 650; font-size: 12.5px; margin-bottom: 8px; color: var(--muted-fg); }
+.book-summary-h .ic { color: var(--primary); }
+.book-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.qa-loading { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted-fg); padding: 12px 0; }
+.qa-a .btn-outline { margin-top: 10px; }
+.book-paras, .reader-text { margin-top: 8px; }
+.book-para { position: relative; border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; }
+.book-para:active { background: var(--secondary); }
+.book-para .md, .reader-para { font-size: 13.5px; line-height: 1.7; }
+.para-no { font-size: 10px; color: var(--muted-fg); margin-right: 6px; }
+.para-ask { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--primary); margin-top: 6px; padding: 4px 8px; border-radius: 7px; }
+.para-ask:active { background: var(--muted); }
+.reader-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.reader-hint { font-size: 11.5px; color: var(--muted-fg); margin-bottom: 12px; }
+.reader-para { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.ann-row { position: relative; border: 1px solid var(--border); border-radius: 11px; padding: 10px 38px 10px 12px; margin-bottom: 7px; background: var(--card); }
+.ann-quote { display: block; font-size: 12px; color: var(--muted-fg); font-style: italic; }
+.ann-body { display: block; font-size: 12.5px; margin-top: 5px; line-height: 1.5; }
+
+/* --- 掌握路径 --- */
+.mastery-lead { font-size: 13.5px; color: var(--muted-fg); margin: 0 0 14px; }
+.mastery-stages { display: flex; flex-direction: column; gap: 10px; }
+.mastery-stage { border: 1px solid var(--border); border-radius: 13px; background: var(--card); overflow: hidden; }
+.stage-h { display: flex; align-items: center; gap: 9px; padding: 11px 12px; background: var(--secondary); }
+.stage-no { width: 24px; height: 24px; border-radius: 50%; background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 650; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.stage-title { flex: 1; font-weight: 640; font-size: 13.5px; min-width: 0; }
+.stage-body { padding: 12px; font-size: 13px; }
+
+/* 本地功能平板适配 */
+@media (min-width: 720px) {
+  .partner-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .partner-card { min-height: 116px; }
+  .kanban { gap: 14px; }
+  .loc-head-txt h2 { font-size: 22px; }
+  .book-paras, .reader-text { max-width: 720px; }
+}
+@media (min-width: 1024px) {
+  .partner-grid { grid-template-columns: repeat(4, 1fr); }
+}

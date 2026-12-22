@@ -5,6 +5,8 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -29,6 +31,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -50,15 +53,19 @@ public class MainActivity extends Activity {
     private WebView webView;
     private SharedPreferences prefs;
     private ChatStore store;
-    private String versionName = "2.0.0";
+    private String versionName = "2.1.0";
     private String currentTheme = "snow";
+
+    private static final int REQ_PICK_TEXT = 2101;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService net = Executors.newSingleThreadExecutor();
     private final ExecutorService testExec = Executors.newSingleThreadExecutor();
+    private final ExecutorService askExec = Executors.newSingleThreadExecutor();
 
     private volatile boolean generating = false;
     private volatile LlmClient.Request activeRequest;
+    private volatile LlmClient.Request askRequest;
 
     // 仅主线程访问的流式缓冲，用于把高频 token 合并后推给页面
     private final StringBuilder deltaBuf = new StringBuilder();
@@ -239,6 +246,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setSessionSystem(String id, String system) {
+            store.setSessionSystem(id, system);
+        }
+
+        @JavascriptInterface
         public void clearSession(String id) {
             if (generating && id != null && id.equals(store.getActiveId())) {
                 stopGeneration();
@@ -365,11 +377,119 @@ public class MainActivity extends Activity {
             });
         }
 
+        // ----- 通用本地集合存储：伙伴/笔记/日程/任务/文档/书籍/路径/阅读全部离线保存 -----
+
+        @JavascriptInterface
+        public String colList(String name) {
+            return store.colList(name).toString();
+        }
+
+        @JavascriptInterface
+        public String colSave(String name, String json) {
+            JSONObject res = new JSONObject();
+            try {
+                JSONObject saved = store.colSave(name, new JSONObject(json));
+                res.put("ok", true);
+                res.put("item", saved);
+            } catch (Exception e) {
+                try {
+                    res.put("ok", false);
+                    res.put("error", e.getMessage() == null ? "保存失败" : e.getMessage());
+                } catch (JSONException ignored) { }
+            }
+            return res.toString();
+        }
+
+        @JavascriptInterface
+        public void colDelete(String name, String id) {
+            store.colDelete(name, id);
+        }
+
+        @JavascriptInterface
+        public void colClear(String name) {
+            store.colClear(name);
+        }
+
+        /**
+         * 一次性生成（不写入会话、不占用聊天流式通道），用于本地功能里的
+         * 大纲/导读/批改/续写等。完成后回调 window.__dtAskResult(id, text, error)。
+         */
+        @JavascriptInterface
+        public void ask(final String id, final String system, final String prompt) {
+            askExec.execute(() -> {
+                JSONObject settings = store.getSettings();
+                if (settings.optString("baseUrl", "").isEmpty() || settings.optString("model", "").isEmpty()) {
+                    askResult(id, null, "请先配置模型 API");
+                    return;
+                }
+                try {
+                    JSONArray messages = new JSONArray();
+                    JSONObject sys = new JSONObject();
+                    sys.put("role", "system");
+                    sys.put("content", system == null || system.isEmpty()
+                            ? "你是 DeepTutor，一位严谨的个性化学习导师。请用清晰的中文 Markdown 回答。"
+                            : system);
+                    messages.put(sys);
+                    JSONObject user = new JSONObject();
+                    user.put("role", "user");
+                    user.put("content", prompt == null ? "" : prompt);
+                    messages.put(user);
+
+                    final StringBuilder content = new StringBuilder();
+                    final LlmClient.Request req = new LlmClient.Request();
+                    askRequest = req;
+                    LlmClient.stream(settings, messages, req, new LlmClient.Listener() {
+                        @Override public void onDelta(String text) { content.append(text); }
+                        @Override public void onReasoning(String text) { }
+                        @Override public void onDone() { askResult(id, content.toString(), null); }
+                        @Override public void onStopped() { askResult(id, content.toString(), null); }
+                        @Override public void onError(String message) { askResult(id, null, message); }
+                    });
+                } catch (Exception e) {
+                    askResult(id, null, e.getMessage() == null ? "生成失败" : e.getMessage());
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopAsk() {
+            LlmClient.Request r = askRequest;
+            if (r != null) {
+                r.cancel();
+            }
+        }
+
+        /** 打开系统文件选择器，读取纯文本导入到书籍/阅读/文档等本地功能。 */
+        @JavascriptInterface
+        public void pickText() {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                            "text/plain", "text/markdown", "application/json", "text/html", "text/*"
+                    });
+                    startActivityForResult(intent, REQ_PICK_TEXT);
+                } catch (Exception e) {
+                    eval("window.__dtPickedText && window.__dtPickedText(null, null, " + jsStr("无法打开文件选择器") + ")");
+                }
+            });
+        }
+
         @JavascriptInterface
         public void setSystemBars(final String theme) {
             currentTheme = theme == null ? "snow" : theme;
             runOnUiThread(() -> applySystemBars(currentTheme));
         }
+    }
+
+    private void askResult(final String id, final String text, final String error) {
+        main.post(() -> {
+            String t = text == null ? "null" : jsStr(text);
+            String e = error == null ? "null" : jsStr(error);
+            eval("window.__dtAskResult && window.__dtAskResult(" + jsStr(id) + ", " + t + ", " + e + ")");
+        });
     }
 
     // ------------------------------------------------------- system bar theming
@@ -688,10 +808,68 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_PICK_TEXT || resultCode != RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        Uri uri = data.getData();
+        String name = "";
+        try {
+            Cursor cursor = getContentResolver().query(uri, null, null, null, null);
+            if (cursor != null) {
+                int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0 && cursor.moveToFirst()) {
+                    name = cursor.getString(idx);
+                }
+                cursor.close();
+            }
+        } catch (Exception ignored) { }
+        final String fileName = name == null ? "" : name;
+        final String content = readUriText(uri);
+        eval("window.__dtPickedText && window.__dtPickedText(" + jsStr(fileName) + ", "
+                + (content == null ? "null" : jsStr(content)) + ", null)");
+    }
+
+    /** 读取 content:// 文本，上限 400K 字符，避免超大文件卡死 WebView。 */
+    private String readUriText(Uri uri) {
+        java.io.InputStream in = null;
+        try {
+            in = getContentResolver().openInputStream(uri);
+            if (in == null) {
+                return null;
+            }
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int total = 0;
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > 400 * 1024) {
+                    break;
+                }
+                out.write(buf, 0, n);
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (in != null) {
+                try { in.close(); } catch (Exception ignored) { }
+            }
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         stopGeneration();
+        LlmClient.Request ar = askRequest;
+        if (ar != null) {
+            ar.cancel();
+        }
         net.shutdownNow();
         testExec.shutdownNow();
+        askExec.shutdownNow();
         if (webView != null) {
             webView.stopLoading();
             webView.removeJavascriptInterface("DTApp");
